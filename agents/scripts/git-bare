@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# git bare: put a repo in the bare layout of ~/.agents/docs/git.md "Branches":
+#   <container>/.bare   git data
+#   <container>/.git    "gitdir: ./.bare"
+#   <container>/main    trunk worktree, pull-only (pull.ff=only, rebase.autoStash=false)
+# Task branches then get sibling worktrees with `git wt <type>/<name>`.
+#
+# Usage:
+#   git bare clone <repo>     owner/name (GitHub), or any URL git accepts (gh:owner/name too).
+#                             Clones into <ghq.root>/<host>/<owner>/<name>; prints the main/ path.
+#   git bare convert [<dir>]  Convert a normal clone in place (default: the current repo). Its files,
+#                             uncommitted changes and ignored files move to <dir>/main; linked
+#                             worktrees are repaired. Trunk must be checked out.
+set -euo pipefail
+
+die() { echo "git bare: $*" >&2; exit 1; }
+usage() { die "usage: git bare clone <repo> | git bare convert [<dir>]"; }
+
+# Shared tail of clone and convert: <container>/.bare exists with remote-tracking refs.
+finish_layout() {
+  local container=$1 bare=(git --git-dir="$1/.bare")
+  printf 'gitdir: ./.bare\n' >"$container/.git"
+  # core.bare applies to .bare only, so worktrees stay non-bare.
+  "${bare[@]}" config extensions.worktreeConfig true
+  "${bare[@]}" config --worktree core.bare true
+  "${bare[@]}" config --unset core.bare
+}
+
+trunk_config() {
+  git -C "$1" config --worktree pull.ff only
+  git -C "$1" config --worktree rebase.autoStash false
+}
+
+default_branch() {
+  local bare=(git --git-dir="$1")
+  "${bare[@]}" symbolic-ref --quiet refs/remotes/origin/HEAD >/dev/null \
+    || "${bare[@]}" remote set-head origin --auto >/dev/null
+  "${bare[@]}" symbolic-ref --short refs/remotes/origin/HEAD | sed 's|^origin/||'
+}
+
+cmd_clone() {
+  [[ $# -eq 1 ]] || usage
+  local repo=$1 url path root container
+  [[ $repo =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] && repo=https://github.com/$repo.git
+  url=$(git ls-remote --get-url "$repo") # applies insteadOf (gh: -> git@github.com:)
+  # https://host/o/n(.git) | git@host:o/n(.git) | ssh://git@host[:port]/o/n(.git) -> host/o/n
+  path=$(sed -E 's#^[a-z+]+://##; s#^[^@/]+@##; s#:[0-9]+/#/#; s#:#/#; s#\.git/?$##; s#/$##' <<<"$url")
+  [[ $path == */*/* ]] || die "can't derive host/owner/name from $url"
+  root=$(git config --path --get-all ghq.root | head -n1)
+  root=${root:-$HOME/ghq}
+  container=$root/$path
+  [[ ! -e $container ]] || die "$container already exists"
+
+  git clone --bare "$url" "$container/.bare"
+  # A bare clone has no remote-tracking refs: fetch them like a normal clone.
+  git --git-dir="$container/.bare" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+  git --git-dir="$container/.bare" fetch --quiet origin
+  local trunk
+  trunk=$(default_branch "$container/.bare")
+  finish_layout "$container"
+  git --git-dir="$container/.bare" worktree add --quiet "$container/main" "$trunk"
+  git -C "$container/main" branch --quiet --set-upstream-to="origin/$trunk"
+  trunk_config "$container/main"
+  echo "$container/main"
+}
+
+cmd_convert() {
+  [[ $# -le 1 ]] || usage
+  local top
+  top=$(git -C "${1:-.}" rev-parse --show-toplevel)
+  [[ -d $top/.git ]] || die "$top is not a normal clone (.git is not a directory)"
+  [[ ! -e $top/.gitmodules ]] || die "$top has submodules: not supported"
+  local trunk branch
+  trunk=$(default_branch "$top/.git")
+  branch=$(git -C "$top" symbolic-ref --quiet --short HEAD) || die "HEAD is detached"
+  [[ $branch == "$trunk" ]] || die "check out $trunk first ($branch is checked out)"
+  [[ ! -e $top/main ]] || die "$top/main already exists"
+
+  local linked=()
+  while read -r wt; do
+    [[ $wt == "$top" ]] || linked+=("$wt")
+  done < <(git -C "$top" worktree list --porcelain | sed -n 's/^worktree //p')
+
+  # Move the checkout aside, rebuild the container, then move its files into main/.
+  local old
+  cd /
+  old=$(mktemp -d "$(dirname "$top")/.$(basename "$top").XXXXXX")
+  mv "$top" "$old/tree"
+  mkdir "$top"
+  mv "$old/tree/.git" "$top/.bare"
+  rm -f "$top/.bare/index"
+  finish_layout "$top"
+  git --git-dir="$top/.bare" worktree add --quiet --no-checkout "$top/main" "$trunk"
+  (shopt -s dotglob nullglob; for f in "$old/tree"/*; do mv "$f" "$top/main/"; done)
+  rmdir "$old/tree" "$old"
+  git -C "$top/main" reset --quiet # index from HEAD: uncommitted changes show as before
+  trunk_config "$top/main"
+  ((${#linked[@]} == 0)) || git --git-dir="$top/.bare" worktree repair "${linked[@]}"
+  echo "$top/main"
+}
+
+case ${1:-} in
+  clone) shift; cmd_clone "$@" ;;
+  convert) shift; cmd_convert "$@" ;;
+  *) usage ;;
+esac

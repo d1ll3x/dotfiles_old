@@ -33,6 +33,8 @@ These are the only five prefixes. Do not use agent-source prefixes such as `clau
 - Bare layout (`<container>/.bare` holds the git data, `<container>/.git` points to it, `main` is checked out at `<container>/main`): `<wt-root>` is `<container>`, so task worktrees sit next to `main/`. Run git commands from `<container>/main`.
 - Normal clone: `<wt-root>` is `~/worktrees/<repo>`.
 
+Prefer the bare layout. `git bare clone <owner/name|url>` clones a repo into it under `~/projects/<host>/<owner>/<name>` and prints the `main/` path; `git bare convert [<dir>]` converts a normal clone in place, keeping uncommitted and ignored files. Both are `~/.agents/scripts/git-bare`. Convert only when I ask: it moves the checkout.
+
 The main checkout stays on `main`; the `require_worktree` hook denies edits there. The `require_pr` hook won't let a session stop while a worktree it edited has committed work without a pull request.
 
 A repo without a GitHub remote has no pull requests: there, hand-off means telling me the rebased branch is ready, and I merge it locally.
