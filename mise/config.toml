@@ -7,8 +7,9 @@ tool_update.self_update_first = true
 tool_update.global_auto = true
 # Lock versions and checksums in mise.lock
 lockfile = true
-# dotfiles lives where ghq would place it
-dotfiles.root = "{{ env.HOME }}/projects/github.com/d1ll3x/dotfiles"
+# dotfiles lives where ghq would place it, as a bare repo: configs link from the main/ worktree,
+# feature branches get sibling worktrees (`git wt`) without touching the live config.
+dotfiles.root = "{{ env.HOME }}/projects/github.com/d1ll3x/dotfiles/main"
 
 [tools]
 # CLI Tools

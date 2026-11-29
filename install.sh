@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo=https://github.com/d1ll3x/dotfiles.git
-dir=$HOME/projects/github.com/d1ll3x/dotfiles
+dir=${DOTFILES_DIR:-$HOME/projects/github.com/d1ll3x/dotfiles}
 
 if ! command -v git >/dev/null || ! command -v curl >/dev/null; then
   if command -v pacman >/dev/null; then
@@ -17,6 +17,16 @@ if ! command -v git >/dev/null || ! command -v curl >/dev/null; then
   fi
 fi
 
+# Bare layout: git data in $dir/.bare, trunk checked out at $dir/main (agents/scripts/git-bare).
+if [[ ! -d $dir/.bare ]]; then
+  if [[ -e $dir ]]; then
+    echo "$dir exists without .bare/: move it away and re-run" >&2
+    exit 1
+  fi
+  git clone "$repo" "$dir"
+  bash "$dir/agents/scripts/git-bare" convert "$dir"
+fi
+
 export PATH="$HOME/.local/bin:$PATH"
 command -v mise >/dev/null || curl -fsSL https://mise.run | sh
 
@@ -28,4 +38,15 @@ if [[ $profile != personal && $profile != work ]]; then
   done
 fi
 
-mise -E "$profile" bootstrap --from "$repo" --from-dir "$dir" --config-dir mise --save-env
+# Global mise config is the repo's mise/ folder, linked from the main/ worktree.
+config=${XDG_CONFIG_HOME:-$HOME/.config}/mise
+if [[ ! -L $config ]]; then
+  if [[ -e $config ]]; then
+    echo "$config exists: move it away and re-run" >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$config")"
+  ln -s "$dir/main/mise" "$config"
+fi
+
+mise -E "$profile" bootstrap --save-env
