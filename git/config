@@ -46,6 +46,10 @@
 [merge]
   conflictstyle = zdiff3
 
+# Clone root of ghq and `git bare clone`: ~/projects/<host>/<owner>/<repo>
+[ghq]
+  root = ~/projects
+
 # url shortcuts
 [url "git@github.com:"]
   insteadOf = "gh:"
