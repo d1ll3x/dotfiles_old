@@ -1,4 +1,3 @@
 __pycache__/
 .ruff_cache/
 *.local.toml
-mise/mise.*.lock

@@ -13,9 +13,9 @@
   },
   customManagers: [
     {
-      // The mise version CI and `mise run update` use; a `# renovate:` comment marks each pin
+      // The mise version CI and min_version use; a `# renovate:` comment marks each pin
       customType: "regex",
-      managerFilePatterns: ["/^\\.github/workflows/.+\\.ya?ml$/", "/^mise/conf\\.d/tasks\\.toml$/"],
+      managerFilePatterns: ["/^\\.github/workflows/.+\\.ya?ml$/", "/^mise/config\\.toml$/"],
       matchStrings: [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[^\\n]*?(?<currentValue>\\d+\\.\\d+\\.\\d+)",
       ],
@@ -43,6 +43,16 @@
       extractVersion: "^v(?<version>.+)$",
       automerge: true,
       dependencyDashboardApproval: false,
+      // Matches the 24h age `mise self-update` waits for, so CI is not behind the machines
+      minimumReleaseAge: "1 day",
+    },
+    {
+      // AI tools release often: shorter cooldown, own PR so they don't hold up the other tools
+      matchManagers: ["mise"],
+      matchDepNames: ["claude", "copilot"],
+      groupName: "AI tools",
+      groupSlug: "ai-tools",
+      minimumReleaseAge: "6 hours",
     },
   ],
 }
