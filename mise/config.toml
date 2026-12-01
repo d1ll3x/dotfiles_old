@@ -1,4 +1,11 @@
 # Global mise config: ~/.config/mise is a link to this folder.
+
+# Oldest mise that reads mise.lock v5; warns below the version CI uses
+[min_version]
+hard = "2026.11.15"
+# renovate: datasource=github-releases depName=jdx/mise
+soft = "2026.11.15"
+
 [settings]
 # Lock versions and checksums in mise.lock
 lockfile = true

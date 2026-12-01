@@ -25,8 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The action would run `mise install --locked`, which fails on the profile tools that
-      # stay on `latest` (their lockfiles are untracked), so install separately.
+      # The action would run `mise install --locked`, which fails while a profile has no
+      # mise.<profile>.lock yet, so install separately.
       - uses: jdx/mise-action@v5
         with:
           # renovate: datasource=github-releases depName=jdx/mise
