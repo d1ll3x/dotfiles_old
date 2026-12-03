@@ -22,4 +22,4 @@ github-cli = "2.106.0"
 herdr = "0.9.5"
 
 # Runtime
-node = "26.13.1" # LTS - required by neovim
+node = "26.14.0" # LTS - required by neovim
