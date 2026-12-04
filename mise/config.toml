@@ -17,7 +17,7 @@ eza = "0.23.5"
 starship = "1.27.0"
 jq = "1.8.2"
 lazygit = "0.66.3"
-neovim = "0.12.6"
+neovim = "0.12.7"
 github-cli = "2.106.0"
 herdr = "0.9.5"
 
