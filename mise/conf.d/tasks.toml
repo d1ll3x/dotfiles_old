@@ -21,5 +21,5 @@ run = [
 [tasks."update:mise"]
 description = "Move mise to the version CI uses, so mise.lock stays readable there"
 # renovate: datasource=github-releases depName=jdx/mise
-env = { MISE_PINNED_VERSION = "2026.12.0" }
+env = { MISE_PINNED_VERSION = "2026.12.1" }
 run = 'mise self-update --yes "$MISE_PINNED_VERSION"'
