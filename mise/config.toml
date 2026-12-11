@@ -9,17 +9,17 @@ dotfiles.root = "{{ config_source | canonicalize | dirname | dirname }}"
 # CLI Tools
 bat = "0.27.0"
 btop = "1.4.8"
-zoxide = "0.10.0"
+zoxide = "0.11.0"
 fd = "10.5.2"
 fzf = "0.75.0"
 ripgrep = "16.0.0"
 eza = "0.23.5"
-starship = "1.27.0"
+starship = "1.28.0"
 jq = "1.8.2"
-lazygit = "0.66.3"
+lazygit = "0.67.0"
 neovim = "0.12.7"
-github-cli = "2.106.0"
+github-cli = "2.106.1"
 herdr = "0.9.5"
 
 # Runtime
-node = "26.14.0" # LTS - required by neovim
+node = "26.15.0" # LTS - required by neovim
